@@ -425,7 +425,10 @@ const PRICES=[
 ["Půjč si Buggy — pronájem 1 h","pronájem","1 500 Kč","60 min","web, Esennce, Slevomat"]];
 document.getElementById("pricebody").innerHTML=PRICES.map(r=>`<tr${r[0].includes("⭐")?' style="background:rgba(255,107,26,.08)"':''}><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`).join("");
 
-// ===================== CHARTS =====================
+// ===================== CHARTS (lazy init — kreslí se až při otevření záložky) =====================
+let chartsDone=false;
+function initCharts(){
+if(chartsDone||typeof Chart==="undefined")return;chartsDone=true;
 Chart.defaults.color="#9aa3b2";Chart.defaults.borderColor="#2a3140";
 const ACC="#ff6b1a";
 new Chart(document.getElementById("ch1"),{type:"bar",data:{
@@ -440,12 +443,15 @@ new Chart(document.getElementById("ch2"),{type:"scatter",data:{datasets:[
 {label:"Řízení konkurence",data:[{x:10,y:2699},{x:15,y:3699},{x:6,y:2149},{x:15,y:6999},{x:7,y:999}],backgroundColor:"#ffd166",pointRadius:6}]},
 options:{plugins:{tooltip:{callbacks:{label:c=>c.parsed.y.toLocaleString("cs-CZ")+" Kč / "+c.parsed.x+" min"}}},
 scales:{x:{title:{display:true,text:"minuty akční jízdy"}},y:{title:{display:true,text:"cena (Kč)"}}}}});
+}
 
 // nav
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{
 document.querySelectorAll("nav button").forEach(x=>x.classList.remove("act"));b.classList.add("act");
 document.querySelectorAll("section").forEach(s=>s.classList.remove("act"));
-document.getElementById(b.dataset.s).classList.add("act");window.scrollTo({top:0});}));
+document.getElementById(b.dataset.s).classList.add("act");
+if(b.dataset.s==="ceny")initCharts();
+window.scrollTo({top:0});}));
 </script>
 </body>
 </html>
