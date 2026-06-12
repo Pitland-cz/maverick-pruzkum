@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adrenalinové jízdy Maverick — průzkum konkurence & strategie</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#0f1115;--panel:#181c24;--panel2:#1f2530;--txt:#e8eaf0;--mut:#9aa3b2;--acc:#ff6b1a;--acc2:#ffb380;--ok:#3ecf8e;--warn:#ffd166;--bad:#ef476f;--line:#2a3140}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{background:linear-gradient(135deg,#1a1006 0%,#0f1115 60%);border-bottom:2px solid var(--acc);padding:36px 0 28px}
+header h1{font-size:1.9rem}
+header h1 span{color:var(--acc)}
+header p{color:var(--mut);margin-top:6px;max-width:820px}
+.badge{display:inline-block;background:var(--acc);color:#000;font-weight:700;font-size:.72rem;padding:2px 10px;border-radius:99px;letter-spacing:.5px;margin-bottom:10px}
+nav{position:sticky;top:0;background:rgba(15,17,21,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);z-index:50}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:0 20px}
+nav button{background:none;border:none;color:var(--mut);font-size:.92rem;padding:14px 14px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;font-weight:600}
+nav button.act{color:var(--acc);border-bottom-color:var(--acc)}
+nav button:hover{color:var(--txt)}
+section{display:none;padding:34px 0 60px}
+section.act{display:block}
+h2{font-size:1.45rem;margin-bottom:6px}
+h3{font-size:1.08rem;margin:26px 0 10px;color:var(--acc2)}
+.sub{color:var(--mut);margin-bottom:22px;font-size:.95rem}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:22px 0}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.kpi b{display:block;font-size:1.55rem;color:var(--acc)}
+.kpi small{color:var(--mut);font-size:.8rem}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card h4{margin-bottom:8px;font-size:1rem}
+.card p,.card li{font-size:.9rem;color:#c6ccd8}
+.card ul{padding-left:18px;margin-top:6px}
+.card li{margin-bottom:5px}
+.tag{display:inline-block;font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:99px;margin:2px 3px 2px 0}
+.t-spol{background:#143a2b;color:var(--ok)}.t-rid{background:#3a2a14;color:var(--warn)}.t-pro{background:#1b2a4a;color:#7fb3ff}.t-det{background:#3a1430;color:#ff8ad1}
+.t-prim{background:#2a3140;color:#cfd6e4}.t-klient{background:var(--acc);color:#000}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0;align-items:center}
+.controls input{background:var(--panel2);border:1px solid var(--line);color:var(--txt);padding:9px 13px;border-radius:8px;min-width:230px;font-size:.9rem}
+.fbtn{background:var(--panel2);border:1px solid var(--line);color:var(--mut);padding:8px 13px;border-radius:99px;cursor:pointer;font-size:.83rem;font-weight:600}
+.fbtn.act{background:var(--acc);color:#000;border-color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th{text-align:left;color:var(--mut);font-size:.74rem;text-transform:uppercase;letter-spacing:.6px;padding:10px 9px;border-bottom:2px solid var(--line);cursor:pointer;user-select:none;white-space:nowrap}
+th:hover{color:var(--acc)}
+td{padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.row{cursor:pointer}
+tr.row:hover{background:var(--panel2)}
+tr.klient{background:rgba(255,107,26,.08)}
+tr.det td{background:var(--panel2);padding:16px 14px}
+.det-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;font-size:.86rem}
+.det-grid b{color:var(--acc2);display:block;font-size:.74rem;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+.det-grid a{color:#7fb3ff;text-decoration:none}
+.chartbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin:18px 0}
+.chartbox h4{margin-bottom:12px}
+.note{background:var(--panel2);border-left:3px solid var(--acc);padding:12px 16px;border-radius:0 8px 8px 0;font-size:.88rem;color:#c6ccd8;margin:16px 0}
+.swot{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:14px}
+.swot .card{border-top:3px solid var(--ok)}
+.swot .card.w{border-top-color:var(--bad)}.swot .card.o{border-top-color:#7fb3ff}.swot .card.t{border-top-color:var(--warn)}
+.step{display:flex;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.step .num{flex:0 0 38px;height:38px;border-radius:50%;background:var(--acc);color:#000;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:1.05rem}
+.step h4{margin-bottom:4px}
+.step p,.step li{font-size:.89rem;color:#c6ccd8}
+.step ul{padding-left:18px;margin-top:5px}
+.src{font-size:.84rem;color:var(--mut);margin-bottom:8px}
+.src a{color:#7fb3ff;text-decoration:none}
+.pricetbl td:nth-child(2),.pricetbl td:nth-child(3),.pricetbl td:nth-child(4){white-space:nowrap}
+.hi{color:var(--acc);font-weight:700}
+footer{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-size:.8rem}
+@media(max-width:700px){header h1{font-size:1.4rem}.tblwrap{overflow-x:auto}}
+</style>
+</head>
+<body>
+
+<header>
+<div class="wrap">
+<span class="badge">PRŮZKUM TRHU · ČERVEN 2026</span>
+<h1>Adrenalinové jízdy <span>Maverick</span> — konkurence, trh a strategie</h1>
+<p>Detailní průzkum konkurence v segmentu zážitkových jízd buggy/UTV v ČR jako podklad pro marketingovou a obchodní strategii. Klient: Beny (Can-Am Maverick X3, spolujízdy 2×5 min / 2 000 Kč, ~1 h od Prahy). Mentor: Jiří Novák.</p>
+</div>
+</header>
+
+<nav><div class="wrap">
+<button class="act" data-s="prehled">Přehled</button>
+<button data-s="konkurence">Konkurence</button>
+<button data-s="ceny">Cenová analýza</button>
+<button data-s="substituty">Substituty</button>
+<button data-s="trh">Kanály & trh</button>
+<button data-s="portaly">Jak na portály</button>
+<button data-s="strategie">Strategie</button>
+<button data-s="zdroje">Zdroje & metodika</button>
+</div></nav>
+
+<div class="wrap">
+
+<!-- ============ PŘEHLED ============ -->
+<section id="prehled" class="act">
+<h2>Executive summary</h2>
+<p class="sub">Co průzkum ukázal a co z toho plyne pro Benyho.</p>
+<div class="kpis">
+<div class="kpi"><b id="kpi-konk">—</b><small>zmapovaných konkurentů / nabídek</small></div>
+<div class="kpi"><b>1 399–2 050 Kč</b><small>cenové pásmo spolujízdy v buggy (10 min / 2–3 kola)</small></div>
+<div class="kpi"><b>~25–30 %</b><small>provize agregátorů (Slevomat aj.)</small></div>
+<div class="kpi"><b>5,6 mld. Kč</b><small>obrat Slevomat Group 2025 (+13 % YoY)</small></div>
+<div class="kpi"><b>80 %</b><small>předvánočních objednávek portálů = dárky</small></div>
+<div class="kpi"><b>~10 %</b><small>voucherů ročně propadne (skrytá marže)</small></div>
+</div>
+
+<h3>5 nejdůležitějších zjištění</h3>
+<div class="grid2">
+<div class="card"><h4>1. Beny je ve vyhledávání neviditelný</h4><p>Instagram „Adrenalinové jízdy Maverick“ není dohledatelný přes Google ani na přesný název. Všechny relevantní fráze („jízda v buggy zážitek“, „Can-Am svezení“…) drží agregátory a provozovatelé s vlastním webem. <span class="hi">Bez webu + Google Business Profile klient v searchi neexistuje.</span></p></div>
+<div class="card"><h4>2. Cena 2 000 Kč je v horní polovině trhu</h4><p>Přímá konkurence prodává spolujízdy od 1 399–1 599 Kč (KC-MIRE Přerov, Zazij Autocross). Nejbližší srovnatelná nabídka u Prahy (OffRoad Action Milovice) stojí 1 950 Kč / 10 min akční jízdy. <span class="hi">Cena obstojí jen s lepším storytellingem a videem v ceně.</span></p></div>
+<div class="card"><h4>3. Trhu dominují 2 hráči + agregátory</h4><p>KC-MIRE Racing (jizdavbuggy.cz, Slevomat 4,8/5 z 528 hodnocení) a Zazij Autocross prodávají přes všechny portály současně. Agregátory drží jednotnou koncovou cenu a berou ~25 % provizi — fungují jako výkonnostní marketing, ne jako hlavní odbyt.</p></div>
+<div class="card"><h4>4. TikTok a Reels jsou v kategorii volné</h4><p>Žádný buggy/UTV provozovatel v ČR nemá silný TikTok; aktivní Instagram mají jen 3 z 13. Přitom krátké video z jízdy je nejlevnější akviziční nástroj kategorie (benchmark: ShowDrive ~14 tis. followers, video v ceně produktu). <span class="hi">Otevřená příležitost.</span></p></div>
+<div class="card"><h4>5. Vánoce rozhodují o roce</h4><p>Vouchery jako dárek = páteř poptávky (4 z 10 Čechů si přeje zážitkový poukaz). Kdo nemá v říjnu připravený web, dárkové vouchery a kampaň, přichází o největší část ročních tržeb. Bonus: ~10 % voucherů se nikdy nevyčerpá.</p></div>
+<div class="card"><h4>6. Mezera: „řízení UTV u Prahy“ + dostupnost termínů</h4><p>V okolí Prahy je k dispozici jen spolujízda (Milovice). Vlastní řízení UTV = Přerov, Stříbro, Chabařovice. Navíc většina hráčů jede jen vypsané víkendové termíny 2–4× měsíčně a recenze kritizují „10 minut včetně nástupu“. <span class="hi">Flexibilita termínů a férově měřený čas jsou snadná diferenciace.</span></p></div>
+</div>
+
+<h3>SWOT — Adrenalinové jízdy Maverick</h3>
+<div class="swot">
+<div class="card"><h4>Silné stránky</h4><ul><li>Can-Am Maverick X3 — top stroj kategorie, „dakarská“ image</li><li>~1 h od Prahy (blíž než Přerov, Stříbro i Hodonín)</li><li>Osobní přístup, mistr republiky za volantem (USP k ověření)</li><li>Nízké fixní náklady, flexibilita termínů</li></ul></div>
+<div class="card w"><h4>Slabé stránky</h4><ul><li>Žádný web, žádný GBP → neviditelnost ve vyhledávání</li><li>Objednávka jen přes IG zprávu/telefon — vysoké tření</li><li>Žádné recenze, žádná historie prodejů</li><li>Cena nad průměrem bez komunikovaného důvodu</li><li>1 stroj = riziko výpadku, žádné kapacity pro skupiny</li></ul></div>
+<div class="card o"><h4>Příležitosti</h4><ul><li>TikTok/Reels — kategorie prakticky neobsazená</li><li>Vánoční vouchery (80 % předvánočních nákupů = dárky)</li><li>Agregátory jako akviziční kanál (okamžitý dosah)</li><li>Firemní akce / teambuilding (vysoká marže, B2B)</li><li>Video v ceně = obsah, který šíří sami zákazníci</li></ul></div>
+<div class="card t"><h4>Hrozby</h4><ul><li>Levnější substituty: drift taxi od 800 Kč, supersport od 1 999 Kč, čtyřkolka 2 080 Kč/h</li><li>Etablovaní hráči s 500+ recenzemi</li><li>Sezónnost a počasí (květen–září hlavní sezóna)</li><li>Odpovědnost za škodu / pojištění (řeší konkurence příplatkem)</li></ul></div>
+</div>
+</section>
+
+<!-- ============ KONKURENCE ============ -->
+<section id="konkurence">
+<h2>Mapa konkurence</h2>
+<p class="sub">Klikni na řádek pro detail. Řazení kliknutím na hlavičku sloupce. Data: červen 2026, zdroje v záložce Zdroje.</p>
+<div class="controls">
+<input id="q" type="search" placeholder="Hledat (název, lokalita, stroj…)">
+<button class="fbtn act" data-f="vse">Vše</button>
+<button class="fbtn" data-f="spolujízda">Spolujízda</button>
+<button class="fbtn" data-f="řízení">Řízení</button>
+<button class="fbtn" data-f="pronájem">Pronájem</button>
+<button class="fbtn" data-f="blizko">&lt; 100 km od Prahy</button>
+</div>
+<div class="tblwrap">
+<table id="tbl">
+<thead><tr>
+<th data-k="nazev">Provozovatel</th>
+<th data-k="km">Lokalita (km od Prahy)</th>
+<th data-k="stroj">Stroj</th>
+<th data-k="format">Formát</th>
+<th data-k="cenaOd">Cena od</th>
+<th data-k="kcmin">Kč/min*</th>
+<th data-k="recenzeN">Recenze</th>
+</tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<p class="note">* Kč/min = cena nejlevnější varianty děleno minutami akční jízdy (kde známe). U nabídek „za kola“ je délka odhadnuta a označena ~. „Nezjištěno“ znamená, že údaj nebyl veřejně dohledatelný — nic zde není dopočítáno od stolu.</p>
+</section>
+
+<!-- ============ CENY ============ -->
+<section id="ceny">
+<h2>Cenová analýza</h2>
+<p class="sub">Jak si stojí 2 000 Kč za 2×5 minut proti trhu a substitutům.</p>
+<div class="chartbox"><h4>Kč za minutu akční jízdy — buggy konkurence vs. substituty</h4><canvas id="ch1" height="130"></canvas></div>
+<div class="chartbox"><h4>Cena vs. délka akční jízdy (buggy/UTV nabídky)</h4><canvas id="ch2" height="120"></canvas></div>
+<h3>Cenové varianty konkurence (detail)</h3>
+<div class="tblwrap">
+<table class="pricetbl">
+<thead><tr><th>Nabídka</th><th>Formát</th><th>Cena</th><th>Délka</th><th>Kde se prodává</th></tr></thead>
+<tbody id="pricebody"></tbody>
+</table>
+</div>
+<div class="note"><b>Závěr:</b> Benyho 200 Kč/min je nejvyšší sazba v segmentu spolujízd (trh: 95–195 Kč/min). To není nutně špatně — OffRoad Action prodává 195 Kč/min díky positioningu a poloze. Ale vyžaduje to: (1) video v ceně, (2) férově měřený čistý čas jízdy, (3) silný příběh (mistr republiky, top stroj). Alternativa: vstupní varianta ~1 490 Kč/1 jízda pro snížení bariéry + upsell na místě.</div>
+</section>
+
+<!-- ============ SUBSTITUTY ============ -->
+<section id="substituty">
+<h2>Substituty — konkurence o stejnou peněženku</h2>
+<p class="sub">Adrenalinové zážitky 800–6 000 Kč, které si zákazník (nebo dárce voucheru) porovnává s jízdou v buggy.</p>
+<div class="grid2" id="subgrid"></div>
+<div class="note"><b>Nejostřejší srovnání:</b> čtyřkolka za ~2 080 Kč/<i>hodinu vlastního řízení</i> vs. Maverick 2 000 Kč/<i>10 minut spolujízdy</i>. Beny nesmí prodávat minuty — musí prodávat intenzitu („nejnabušenějších 10 minut tvého roku“), profi jezdce a stroj, na který si jinak nesáhneš.</div>
+</section>
+
+<!-- ============ TRH ============ -->
+<section id="trh">
+<h2>Distribuční kanály & tržní kontext</h2>
+<p class="sub">Kudy teče poptávka a kolik to stojí.</p>
+<h3>Agregátory zážitků</h3>
+<div class="tblwrap">
+<table>
+<thead><tr><th>Portál</th><th>Provize pro provozovatele</th><th>Poznámky</th></tr></thead>
+<tbody>
+<tr><td><b>Slevomat.cz</b></td><td><b>~25 % bez DPH</b> (Beauty 27 %, individuálně až 30 %+)</td><td>Jednička trhu — obrat 5,6 mld. Kč (2025). Platí se jen z <i>uplatněných</i> voucherů, výplaty 3× měsíčně. Dosah: až 1,2 mil. zákazníků na nabídku, 2 mil. e-mailů denně. Tlak na slevu z běžné ceny.</td></tr>
+<tr><td><b>Zážitky.cz</b></td><td>nezveřejňuje (odhad branže 20–30 %)</td><td>Kategorie „Jízdy v buggy“ má jen 5 nabídek — snadné se prosadit. Vouchery 12 měsíců platnost.</td></tr>
+<tr><td><b>Adrop.cz</b></td><td>nezveřejňuje (affiliate program 12 % je pro weby, ne provozovatele)</td><td>Silné SEO, anglická verze (turisté). Recenze upozorňují na „krátké na tu cenu“ — komunikovat čistý čas jízdy.</td></tr>
+<tr><td><b>Allegria / Firmanazazitky.cz</b></td><td>nezveřejňuje</td><td>Jediný portál, kde má konkurence videozáznam v ceně. Ukazuje počty prodaných voucherů.</td></tr>
+<tr><td><b>RájZážitků, Esennce, Stips…</b></td><td>nezveřejňuje</td><td>Menší dosah; konkurence (KC-MIRE) je na všech současně — jednotná koncová cena, marže jde z ceny provozovatele.</td></tr>
+</tbody>
+</table>
+</div>
+<h3>Tržní kontext v číslech</h3>
+<div class="grid2">
+<div class="card"><h4>Sezónnost</h4><ul><li>Prodej: vrchol <b>Vánoce + Black Friday</b> (80 % předvánočních objednávek = dárky)</li><li>Čerpání: jaro–podzim (sezóna jízd květen–září/říjen)</li><li>4 z 10 Čechů si přeje zážitkový poukaz jako dárek (Slevomat/Behavio 2025)</li></ul></div>
+<div class="card"><h4>Vouchery</h4><ul><li>Standard platnosti: 12 měsíců</li><li><b>~10 % voucherů ročně propadne</b> — skrytá marže provozovatele</li><li>Konkurence zpoplatňuje prodloužení (KC-MIRE: 300 Kč) a storno &lt;120 h (1 000 Kč)</li></ul></div>
+<div class="card"><h4>Trendy 2024–26</h4><ul><li>Trh zážitkových portálů roste 12–13 % ročně</li><li>Posun „od věcí k zážitkům“, nehmotný luxus</li><li>Krátké video (TikTok/Reels) hlavní objevovací formát; engagement ~5,7 % vs. 2,3 % u statických postů</li></ul></div>
+<div class="card"><h4>Jak marketují nejlepší</h4><ul><li><b>ShowDrive</b> (~14 tis. IG): 4K video ze 3 kamer v ceně → zákazník sdílí sám</li><li>Barter s mikroinfluencery (jízda za obsah) — běžný model v automoto</li><li>Dedikované vánoční sekce, e-voucher „na poslední chvíli“ ihned e-mailem</li><li>Benefitní programy (Up, Pluxee, Edenred) — dělá Legendy U Vás</li></ul></div>
+</div>
+</section>
+
+<!-- ============ JAK NA PORTÁLY ============ -->
+<section id="portaly">
+<h2>Jak oslovit zážitkové portály — návod krok za krokem</h2>
+<p class="sub">Praktický postup pro Benyho: co si připravit, koho oslovit, co vyjednat a na co si dát pozor.</p>
+
+<h3>Krok 0 — co mít hotové PŘED oslovením (checklist)</h3>
+<div class="grid2">
+<div class="card"><h4>📋 Právní a provozní základ</h4><ul>
+<li>IČO / živnost (portály fakturují, smlouvu se zákazníkem uzavíráš ty)</li>
+<li><b>Pojištění odpovědnosti</b> — u rizikové aktivity se na něj portály ptají; bez něj nezačínej ani prodávat</li>
+<li>Provozní řád + reverz (prohlášení účastníka) — vygeneruje Claude, zkontroluje právník</li>
+<li>Podmínky storna a přesunu termínu (počasí!) — konkurence: storno &lt;120 h = 1 000 Kč</li>
+</ul></div>
+<div class="card"><h4>📦 Produktový list (1 stránka na variantu)</h4><ul>
+<li>Název, popis, USP — prodávej zážitek, ne stroj (viz elevator pitch ve Strategii)</li>
+<li><b>Čistý čas jízdy</b> vs. celková délka programu — hlavní zdroj negativních recenzí v kategorii („10 minut vč. nástupu")</li>
+<li>Co je v ceně (výbava, instruktáž, video!), omezení: věk, výška/váha, těhotenství, srdce</li>
+<li>Lokalita s GPS, mapka příjezdu, zázemí (parkování, WC, diváci ano/ne)</li>
+</ul></div>
+<div class="card"><h4>📸 Obsah, který prodává</h4><ul>
+<li>15–20 profi fotek (akce, skoky, bahno, detail stroje, úsměv zákazníka po jízdě)</li>
+<li>1–2 videa (30–60 s sestřih + onboard) — portály s videem konvertují líp</li>
+<li>3–5 prvních recenzí/citací zákazníků (klidně od známých, ale reálných jezdců)</li>
+</ul></div>
+<div class="card"><h4>🧮 Cenotvorba s provizí</h4><ul>
+<li>Počítej: cena na portálu 1 990 Kč − ~25 % provize = <b>~1 490 Kč pro tebe</b> — musí pořád dávat smysl (palivo, čas, opotřebení)</li>
+<li>Portály tlačí na slevu z „běžné ceny" — měj na vlastním webu ceník, vůči kterému sleva vypadá reálně</li>
+<li>Drž <b>jednotnou koncovou cenu</b> napříč portály (dělá to i KC-MIRE) — jinak si portály stěžují a zákazník ztrácí důvěru</li>
+<li>Kapacita: kolik jízd/den reálně dáš — radši míň voucherů a vyprodáno než přetížená sezóna</li>
+</ul></div>
+</div>
+
+<h3>Krok 1–5 — postup oslovení</h3>
+<div class="step"><div class="num">1</div><div><h4>Začni u 2 portálů: Zážitky.cz + Slevomat</h4><p><b>Zážitky.cz</b> — v kategorii „Jízdy v buggy" je jen 5 nabídek, snadno se prosadíš a budeš vidět. <b>Slevomat</b> — největší dosah (až 1,2 mil. zákazníků na nabídku): vyplň formulář na <a href="https://www.slevomat.cz/spoluprace" target="_blank" style="color:#7fb3ff">slevomat.cz/spoluprace</a>, ozve se obchodník. U ostatních (Adrop, Allegria…) hledej na webu patičku „Spolupráce / Pro partnery / Přidat zážitek" nebo napiš na obchodní e-mail. Kompletní podklady z Kroku 0 přilož rovnou — výrazně to zrychlí onboarding.</p></div></div>
+<div class="step"><div class="num">2</div><div><h4>Vyjednej podmínky — a věz, co je vyjednatelné</h4><ul><li><b>Provize:</b> u Slevomatu „individuální", reálně ~25 % (až 30 %+) — argumenty pro nižší: nová kategorie u Prahy, unikátní stroj, exkluzivní obsah. I 1–2 p. b. dolů se počítá.</li><li><b>Žádná exkluzivita</b> — konkurence prodává na 5+ portálech současně, ty taky nepodepisuj výhradní spolupráci.</li><li><b>Výplaty:</b> Slevomat platí 3× měsíčně z <i>uplatněných</i> voucherů — peníze vidíš až po jízdě, počítej s tím v cashflow.</li><li><b>Propadlé vouchery:</b> ~10 % se nikdy nevyčerpá — ve smlouvě si ověř, komu zůstávají peníze (bývá to různé!).</li><li><b>Platnost voucherů:</b> standard 12 měsíců; zpoplatněné prodloužení (vzor KC-MIRE: 300 Kč) si nech odsouhlasit.</li></ul></div></div>
+<div class="step"><div class="num">3</div><div><h4>Nastav provozní rutinu voucherů</h4><p>Jak zákazník rezervuje termín (telefon/web/rezervační systém — reenio či reservio používá konkurence, základní verze jsou levné), jak ověříš kód voucheru, jak evidujete uplatnění (= podklad pro výplatu). Odpovídej na poptávky do 24 h — pomalá reakce zabíjí recenze.</p></div></div>
+<div class="step"><div class="num">4</div><div><h4>Konvertuj zákazníky z portálu na svůj kanál</h4><p>Zákazník z portálu tě stál ~25 % — ať se vrátí napřímo: po jízdě QR kód na Google recenzi + kartička „další jízda −200 Kč při rezervaci přímo u nás" + video sestřih e-mailem (získáš kontakt pro newsletter).</p></div></div>
+<div class="step"><div class="num">5</div><div><h4>Timing: nasazeno do konce září</h4><p>Onboarding na portál trvá týdny (smlouva, copy, focení, schválení). Aby tě zasáhla vánoční vlna (80 % předvánočních objednávek = dárky), musí nabídky viset <b>nejpozději v říjnu</b>. Ideální plán: léto = podklady a první recenze, září = podpisy, říjen–prosinec = sklizeň.</p></div></div>
+
+<div class="note"><b>Na co si dát pozor:</b> (1) nepouštěj se do hluboké slevy „pro start" — v této kategorii se prodává plná cena a sleva jen marketingová (−8 až −13 % u konkurence); (2) nikdy neprodávej víc kapacity, než zvládneš — propadlé termíny = zničené recenze; (3) portál není tvůj byznys — je to akviziční kanál, cílový stav je 30 %+ rezervací napřímo (viz KPI ve Strategii).</div>
+</section>
+
+<!-- ============ STRATEGIE ============ -->
+<section id="strategie">
+<h2>Doporučená strategie pro Benyho</h2>
+<p class="sub">Od neviditelného IG profilu k měřitelnému byznysu — v pořadí podle priority.</p>
+
+<div class="step"><div class="num">1</div><div><h4>Základna: web + Google Business Profile (do 14 dnů)</h4><ul><li>Jednostránkový web (postaví Claude z IG obsahu): hero video, 3 produktové varianty, ceník s čistým časem jízdy, FAQ, rezervace, nákup voucheru online.</li><li>Google Business Profile s lokalitou, fotkami a sbíráním recenzí od prvního zákazníka — <b>recenze jsou vstupenka do searche</b>, konkurent KC-MIRE jich má 528.</li><li>Doména typu maverick-jizdy.cz; web řeší i platby (Stripe/GoPay) a e-voucher s PDF k vytištění (dárek!).</li></ul></div></div>
+
+<div class="step"><div class="num">2</div><div><h4>Positioning & elevator pitch</h4><ul><li>„<b>Nejintenzivnějších 10 minut hodinu od Prahy.</b> Sedneš vedle mistra republiky do 200koňového dakarského speciálu. Žádný řidičák, žádné riziko — jen čistý adrenalin a video, které ti nikdo neuvěří."</li><li>Komunikovat od začátku: <b>neřídíš = přednost</b> (poveze tě profík na max), čistý měřený čas jízdy (odpověď na hlavní kritiku kategorie), video v ceně.</li><li>Cílovky: (a) obdarovaní muži 18–45, (b) dárci — partnerky/rodina (kupují voucher!), (c) party/srazy, (d) později firmy.</li></ul></div></div>
+
+<div class="step"><div class="num">3</div><div><h4>Produktové portfolio a cena (místo jedné ceny tři)</h4><ul><li><b>START</b> — 1 jízda (5 min): 1 490 Kč → snižuje bariéru, parita s trhem</li><li><b>FULL</b> — 2×5 min + video v ceně: 1 990 Kč (současný produkt, ale s videem = obhájená cena)</li><li><b>MAX</b> — 3 jízdy / ~15 min + video + foto: 2 990 Kč → zvyšuje průměrnou útratu</li><li>Exkluzivní blok pro partu (3–4 os. po sobě): od 4 990 Kč. Dárkové balení voucheru +199 Kč.</li><li>Příplatek „převzetí odpovědnosti“ po vzoru konkurence řešit pojištěním/limitem, ne 100% odpovědností zákazníka.</li></ul></div></div>
+
+<div class="step"><div class="num">4</div><div><h4>Obsahový stroj: video z každé jízdy</h4><ul><li>GoPro v kabině + statická kamera na skoku — každý zákazník dostane sestřih (= souhlas s použitím záběrů).</li><li>2–3 Reels/TikToky týdně z reálných jízd (reakce spolujezdců fungují nejlíp). Kategorie je na TikToku <b>neobsazená</b>.</li><li>Barter: 5–10 mikroinfluencerů (auto/moto/lifestyle, 5–50 tis. followers) — jízda za Reels.</li></ul></div></div>
+
+<div class="step"><div class="num">5</div><div><h4>Distribuce: agregátory jako akvizice, vlastní web jako marže</h4><ul><li>Nasadit 1–2 nabídky na <b>Zážitky.cz</b> (jen 5 nabídek v kategorii!) a <b>Slevomat</b> — počítat s ~25 % provizí, cenu variant tomu přizpůsobit.</li><li>Každého zákazníka z portálu na místě konvertovat: QR na GBP recenzi + sleva 200 Kč na další jízdu při přímé rezervaci.</li><li>Od října: vánoční kampaň (vouchery, dárkové balení, „dárek na poslední chvíli“ e-mailem do minuty).</li></ul></div></div>
+
+<div class="step"><div class="num">6</div><div><h4>Doporučovací a affiliate program</h4><ul><li>Ambasadoři dostávají slevové kódy (200 Kč pro kupujícího / 10 % provize ambasadorovi z realizované jízdy).</li><li>Trackování kódů od prvního dne (zatím stačí tabulka, později zákaznický portál po vzoru Pitlandu).</li></ul></div></div>
+
+<div class="step"><div class="num">7</div><div><h4>B2B a další kroky (po sezóně 1)</h4><ul><li>Firemní akce / teambuilding: balíček 10–20 jízd + zázemí; konkurence (OffRoad Action, Hummer Centrum) na tom staví celý byznys.</li><li>Benefitní platformy (Up, Pluxee, Edenred) — nízké tření, dělá to Legendy U Vás.</li><li>Druhý stroj / dětský Polaris RZR 200 (vzor Zazij Autocross: dětská jízda 999 Kč = rodinný segment) — až podle poptávky.</li></ul></div></div>
+
+<h3>KPI pro první sezónu (návrh)</h3>
+<div class="kpis">
+<div class="kpi"><b>50+</b><small>Google recenzí do konce sezóny (≥ 4,8★)</small></div>
+<div class="kpi"><b>30 %</b><small>podíl přímých rezervací (mimo agregátory) do 6 měsíců</small></div>
+<div class="kpi"><b>5 000+</b><small>IG/TikTok followers do 12 měsíců</small></div>
+<div class="kpi"><b>25 %</b><small>tržeb z voucherů v Q4 (vánoční kampaň)</small></div>
+<div class="kpi"><b>15 %</b><small>zákazníků z doporučení/affiliate kódů</small></div>
+</div>
+</section>
+
+<!-- ============ ZDROJE ============ -->
+<section id="zdroje">
+<h2>Zdroje & metodika</h2>
+<p class="sub">Průzkum proveden v červnu 2026 webovým vyhledáváním a načítáním stránek provozovatelů a agregátorů. Údaje označené „nezjištěno“ nebyly veřejně dohledatelné; nic nebylo dopočítáváno. Ceny se mohou měnit — před strategickým rozhodnutím ověřit aktuální stav.</p>
+<h3>Provozovatelé</h3>
+<p class="src"><a href="https://jizdavbuggy.cz/">jizdavbuggy.cz (KC-MIRE Racing)</a> · <a href="https://www.offroadaction.cz/cz/rizeni-tanku-milovice/zavodni-buggy/">offroadaction.cz</a> · <a href="https://eshop.zazijautocross.cz/zazitkove-jizdy-v-buggy/">zazijautocross.cz</a> · <a href="https://kmassist.cz/">kmassist.cz</a> · <a href="https://www.buggydrive.cz/">buggydrive.cz</a> · <a href="https://www.buggyrent.cz/">buggyrent.cz</a> · <a href="https://www.pujcsibuggy.cz/">pujcsibuggy.cz</a> · <a href="https://hummer.cz/">hummer.cz</a> · <a href="https://www.legendyuvas.cz/produkt/maverick/">legendyuvas.cz</a> · <a href="https://www.extremeoffroad.cz/">extremeoffroad.cz</a> · <a href="https://www.buggy.cz/">buggy.cz</a> · <a href="https://jizda-zazitkova.cz/jizda-v-dakarske-buggy/">jizda-zazitkova.cz</a></p>
+<h3>Agregátorové nabídky</h3>
+<p class="src"><a href="https://www.slevomat.cz/akce/2195474-dakarska-buggy-na-terenni-trati-spolujizda-i-rizeni">Slevomat — KC-MIRE Přerov (4,8/528)</a> · <a href="https://www.slevomat.cz/akce/2374934-offroadova-jizda-v-dakarske-buggy-can-am-na-15-min">Slevomat — MARS Stříbro</a> · <a href="https://www.slevomat.cz/akce/2357390-jizda-v-buggy-na-ceskem-dakaru-pro-deti-i-dospele">Slevomat — Zazij Autocross Hodonín</a> · <a href="https://www.slevomat.cz/akce/2331828-adrenalinova-jizda-v-buggy-na-zavodnim-okruhu">Slevomat — Buggydrive Chabařovice</a> · <a href="https://www.zazitky.cz/jizdy-v-buggy">Zážitky.cz — kategorie buggy</a> · <a href="https://www.zazitky.cz/spolujizda-v-buggy-canam-maverick-na-okruhu">Zážitky.cz — Milovice</a> · <a href="https://www.zazitky.cz/autocross-jizda-v-buggy-can-am">Zážitky.cz — řízení Přerov</a> · <a href="https://www.adrop.cz/spolujizda-buggy-can-am-maverick-x/mesto-milovice">Adrop — Milovice/Přerov (4,5/15)</a> · <a href="https://www.firmanazazitky.cz/jizda-v-dakarske-buggy-can-am-maverick-prerov">Firmanazazitky — Přerov (video v ceně)</a> · <a href="https://www.rajzazitku.cz/automobilove-zazitky/jizda-v-dakarske-buggy-can-am/">RájZážitků — Přerov</a></p>
+<h3>Provize, trh, trendy</h3>
+<p class="src"><a href="https://www.slevomat.cz/spoluprace">Slevomat — spolupráce s partnery</a> · <a href="https://www.tyden.cz/rubriky/byznys/cesko/slevomat-pritvrdil-z-voucheru-si-bere-i-tretinovou-provizi_298940.html">Týden — provize Slevomatu</a> · <a href="https://www.vitalia.cz/clanky/restaurater-vs-slevomat-obed-se-slevou/">Vitalia — partner vs. Slevomat (25 %)</a> · <a href="https://www.mediaguru.cz/slevomat-utrzil-loni-5-6-mld-korun-planuje-novou-aplikaci">MediaGuru — Slevomat 5,6 mld. (2025)</a> · <a href="https://www.slevomat.cz/tisk/1218">Slevomat tisk — sezónnost, 80 % dárky</a> · <a href="https://zpravy.aktualne.cz/finance/nakupovani/sezral-ho-pes-vyprala-ho-pracka-cesi-nechaji-propadnout-kazd/r~6a885a54173811eab259ac1f6b220ee8/">Aktuálně — propadovost voucherů ~10 %</a> · <a href="https://www.marianne.cz/marianne-bydleni/poradna/co-si-cesi-preji-k-vanocum-2025">Slevomat/Behavio — 4/10 Čechů chce zážitkový poukaz</a></p>
+<h3>Substituty & benchmarky</h3>
+<p class="src"><a href="https://www.firmanazazitky.cz/rallytaxi-s-profi-zavodnikem">RallyTaxi Sosnová</a> · <a href="https://www.slevomat.cz/akce/959555-jizda-ve-ferrari-nebo-lamborghini">Supersport od 1 999 Kč</a> · <a href="https://jezadrift.cz/produkt/poukaz-drift-taxi/">Drift taxi 800–1 500 Kč</a> · <a href="https://www.offroadaction.cz/cz/rizeni-tanku-milovice/projizdky-tankem/projizdka-v-bojovem-tanku/">Tank Milovice 5 500 Kč</a> · <a href="https://www.slevomat.cz/akce/2256280-zapujceni-ctyrkolky-na-1-2-hod-i-spolujezdec-zdarma">Čtyřkolka ~2 080 Kč/h</a> · <a href="https://www.kurzs.cz/blog/tandemovy-seskok-cena">Tandem 3 899–7 375 Kč</a> · <a href="https://www.showdrive.cz/">ShowDrive (video benchmark)</a> · <a href="https://www.instagram.com/showdrive.cz/">@showdrive.cz</a></p>
+<div class="note">Upozornění mentora: počty followers a některá hodnocení jsou momentky ze snippetů vyhledávání. U položek „nezjištěno“ doporučuji telefonickou poptávku (mystery shopping) — zejména provize Zážitky.cz/Adrop a reálná obsazenost termínů konkurence.</div>
+</section>
+
+</div>
+<footer><div class="wrap">Připravil Jiří Novák (mentor) s pomocí AI · červen 2026 · Data podléhají změnám, před rozhodnutím ověřit.</div></footer>
+
+<script>
+// ===================== DATA =====================
+const K = [
+{nazev:"Adrenalinové jízdy Maverick (Beny)", klient:true, typ:"přímý", lokalita:"~1 h od Prahy (upřesnit)", km:70, stroj:"Can-Am Maverick X3", format:"spolujízda", cenaOd:2000, kcmin:200, delka:"2×5 min", recenze:"zatím žádné", recenzeN:0,
+ kanaly:["Instagram (zprávy)"], marketing:"Pouze Instagram, nedohledatelný ve vyhledávačích. Žádný web, GBP ani recenze.",
+ nabidky:[{p:"Spolujízda 2×5 min",c:"2 000 Kč",d:"10 min"}],
+ usp:"Top stroj, blízko Prahy, osobní přístup, (mistr republiky za volantem — ověřit a používat!)", url:"", pozn:"NÁŠ KLIENT — referenční bod analýzy."},
+{nazev:"KC-MIRE Racing (jizdavbuggy.cz)", typ:"přímý", lokalita:"Přerov + Milovice", km:280, stroj:"Can-Am Maverick X (195 k) + Kartcross RSK", format:"obojí", cenaOd:1499, kcmin:null, delka:"2 kola – 15 min", recenze:"4,8/5 (528) Slevomat", recenzeN:528,
+ kanaly:["vlastní e-shop","reenio rezervace","Slevomat","Adrop","Allegria","RájZážitků","Esennce","Stips"], marketing:"IG @jizdavbuggy, FB, YouTube; prodej na všech portálech současně, jednotná koncová cena.",
+ nabidky:[{p:"Spolujízda 2 kola (Přerov)",c:"1 499–1 599 Kč",d:"~4 min"},{p:"Spolujízda 10 min (Milovice)",c:"1 950–2 050 Kč",d:"10 min vč. nástupu"},{p:"Řízení 10 min",c:"2 699–2 750 Kč",d:"10 min"},{p:"Řízení 15 min",c:"3 699 Kč",d:"15 min"},{p:"Kartcross 3/5/7 kol",c:"2 499–5 499 Kč",d:"dle kol"}],
+ usp:"Trať ME/MČR autokrosu, exkluzivní pronájem dráhy, 2 typy strojů. Příplatky: video 400, odpovědnost 600, prodloužení voucheru 300, storno <120 h 1 000 Kč.", url:"https://jizdavbuggy.cz/", pozn:"Lídr trhu objemem recenzí. Milovice = jeho předsunutá pozice u Prahy."},
+{nazev:"OffRoad Action s.r.o.", typ:"přímý", lokalita:"Milovice", km:40, stroj:"Can-Am Maverick MAX X RS Turbo RR (4místný)", format:"spolujízda", cenaOd:1950, kcmin:195, delka:"10 min akční / 30 min program", recenze:"TripAdvisor (počet nezj.)", recenzeN:10,
+ kanaly:["vlastní web (CZ/EN/DE)","Adrop","Zážitky.cz","Esennce","Dokonalý zážitek"], marketing:"FB, TripAdvisor; cílí na zahraniční turisty a firemní akce (MICE partner). IG/TikTok nenalezen.",
+ nabidky:[{p:"Spolujízda 1 os.",c:"1 950 Kč",d:"10 min akční"},{p:"Exkluzivní jízda až 3 os.",c:"4 490–4 500 Kč",d:"10 min"},{p:"Balíčky buggy+paintball/čtyřkolka",c:"individuální",d:"—"}],
+ usp:"250ha vojenský areál, kombinace s tanky a střelbou, srovnání s Porsche 911 GT3. Min. věk 9 let, sezóna V–IX.", url:"https://www.offroadaction.cz/cz/rizeni-tanku-milovice/zavodni-buggy/", pozn:"Geograficky i produktově nejbližší konkurent Benyho."},
+{nazev:"Zazij Autocross", typ:"přímý", lokalita:"D. Bousov, Mohelnice, Hodonín, Môlča (SK)", km:80, stroj:"Can-Am Maverick X3 RS Turbo + Polaris RZR 200 (děti)", format:"spolujízda", cenaOd:999, kcmin:null, delka:"3–5 okruhů / 7–10 min", recenze:"4,6/5 (20) Slevomat", recenzeN:20,
+ kanaly:["reservio rezervace","Slevomat","vlastní e-shop"], marketing:"Eshop zazijautocross.cz; unikátní dětský segment (Polaris RZR 200 — dítě od 10 let řídí samo).",
+ nabidky:[{p:"Spolujízda 3 okruhy",c:"1 399 Kč",d:"~6 min"},{p:"Spolujízda 5 okruhů",c:"2 299 Kč",d:"~10 min"},{p:"Dětská jízda Polaris RZR 200",c:"999 Kč",d:"7 min"}],
+ usp:"„Český Dakar“ (Pánovská trať), trať MČR truck trialu, rodinné pojetí.", url:"https://eshop.zazijautocross.cz/zazitkove-jizdy-v-buggy/", pozn:"Dětský produkt 999 Kč = chytrý rodinný upsell."},
+{nazev:"Dakarský speciál MARS", typ:"přímý", lokalita:"Stříbro (tankodrom)", km:140, stroj:"Can-Am dakar special (240 k, 690 kg)", format:"obojí", cenaOd:2399, kcmin:160, delka:"15 min", recenze:"5,0/5 (1) Slevomat", recenzeN:1,
+ kanaly:["Slevomat"], marketing:"Prodej primárně přes Slevomat; vlastní web nenalezen.",
+ nabidky:[{p:"Spolujízda 15 min",c:"2 399 Kč",d:"15 min"},{p:"Spolujízda s profi závodníkem",c:"3 399 Kč",d:"15 min"},{p:"Řízení 15 min (od 15 let!)",c:"6 999 Kč",d:"15 min"},{p:"Řízení + svezení profíkem",c:"8 899 Kč",d:"15+15 min"}],
+ usp:"Trať 5 300 m na tankodromu (testování pro Dakar), 240 koní, řízení už od 15 let.", url:"https://www.slevomat.cz/akce/2374934-offroadova-jizda-v-dakarske-buggy-can-am-na-15-min", pozn:"Nejdelší stroj času za rozumnou cenu (160 Kč/min)."},
+{nazev:"Buggydrive s.r.o.", typ:"přímý", lokalita:"Chabařovice (Ústí n. L.)", km:90, stroj:"závodní buggy (model nezj.)", format:"řízení", cenaOd:2149, kcmin:null, delka:"3–7 kol (3,3–7,7 km)", recenze:"4,9/5 (11) Slevomat", recenzeN:11,
+ kanaly:["vlastní web","Slevomat"], marketing:"buggydrive.cz; nabízí pojištění na místě (spoluúčast 10 % místo plné odpovědnosti).",
+ nabidky:[{p:"Řízení 3 kola + instruktážní",c:"2 149 Kč",d:"~6 min"},{p:"Řízení 5/7 kol",c:"nezjištěno",d:"—"}],
+ usp:"Kompletní závodní výbava vč. kombinézy, exkluzivní trať. Limity: 150–195 cm, max 110 kg, ŘP B.", url:"https://www.buggydrive.cz/", pozn:"Vzor řešení odpovědnosti: připojištění jako příplatek."},
+{nazev:"KM ASSIST s.r.o.", typ:"přímý", lokalita:"Mutějovice (Rakovnicko)", km:60, stroj:"Polaris RZR XP 1000 (řízení) + RZR PRO 235 k (spolujízda)", format:"obojí", cenaOd:2497, kcmin:166, delka:"15–60 min", recenze:"4,8/5 (165, podnik)", recenzeN:165,
+ kanaly:["Slevomat","Skvělé Česko","e-mail/telefon"], marketing:"Bez online rezervace i bez marketingových pixelů — nejspíš žádné výkonnostní reklamy. FB pouze.",
+ nabidky:[{p:"Buggy 15 min (řízení i spolujízda)",c:"2 497 Kč",d:"15 min"},{p:"30 min",c:"3 497 Kč",d:"30 min"},{p:"45 min",c:"4 497 Kč",d:"45 min"},{p:"60 min",c:"5 497 Kč",d:"60 min"}],
+ usp:"Lom + polygon, kombinace s Hummery/bagry/čtyřkolkami, rodinné akce.", url:"https://kmassist.cz/", pozn:"Druhý nejbližší konkurent Prahy; slabá digitální stopa = zranitelný."},
+{nazev:"BuggyRent", typ:"přímý", lokalita:"Sedlčany + D. Bousov (sídlo Praha)", km:60, stroj:"Kartcross (Yamaha R6, 130 k, 320 kg)", format:"řízení", cenaOd:3000, kcmin:null, delka:"od 5 kol; 600 Kč/kolo", recenze:"4,9/5 (155) Slevomat", recenzeN:155,
+ kanaly:["vlastní web","vouchery e-mailem","Slevomat"], marketing:"FB + YouTube; vouchery „do 1 minuty e-mailem“. Stabilní ceny od 2014.",
+ nabidky:[{p:"Poukazy od",c:"3 000 Kč",d:"5 kol"},{p:"Celodenní AX/RX den",c:"13 900 Kč",d:"den"},{p:"Půjčení na závody MČR",c:"od 18 000 Kč",d:"závod"}],
+ usp:"Jediní s „arrive & drive“ na ostré závody MČR autokros/rallycross.", url:"https://www.buggyrent.cz/", pozn:"Jiný segment (hobby závodníci), ale soupeří o dárkové vouchery."},
+{nazev:"Půjč si BUGGY (LF Trans)", typ:"přímý", lokalita:"Lipno / České Budějovice", km:180, stroj:"Polaris RZR 1000, Segway Villain SX10, Kinroad + dětské", format:"pronájem", cenaOd:1500, kcmin:25, delka:"1–6 h", recenze:"nezjištěno", recenzeN:0,
+ kanaly:["vlastní rezervace online","Esennce","Slevomat","Prima-zážitky"], marketing:"FB + IG @pujcsibuggy + YouTube; turistická cílovka Lipno; piknikový koš k voucheru.",
+ nabidky:[{p:"Polaris/Segway 1 h (řídíš sám, veřejné cesty)",c:"1 500 Kč",d:"60 min"},{p:"6 h",c:"5 000 Kč",d:"360 min"},{p:"Dětské jízdy na dráze",c:"250–350 Kč",d:"10 min"}],
+ usp:"Volná jízda krajinou, ŘP B + kauce 5 000 Kč. Úplně jiný model — pronájem, ne zážitek na trati.", url:"https://www.pujcsibuggy.cz/", pozn:"Cenová kotva „1 500 Kč/hodina vlastního řízení“ — argument, na který musí mít Beny odpověď."},
+{nazev:"Hummer Centrum (Tvrz Hummer)", typ:"přímý", lokalita:"Praha 9 — H. Počernice", km:15, stroj:"Hummer H1/H2/H3 + buggy cross (model nezj.)", format:"obojí", cenaOd:null, kcmin:null, delka:"nezjištěno", recenze:"nezjištěno", recenzeN:0,
+ kanaly:["vlastní web (poptávky)","Slevomat","Skvělé Česko","Kudy z nudy"], marketing:"FB; staví na poloze v Praze a zázemí zábavního parku; silně firemní akce.",
+ nabidky:[{p:"Buggy cross na polygonu",c:"nezjištěno",d:"—"}],
+ usp:"Jediný „Hummer park“ v ČR, dostupnost MHD, eventové zázemí.", url:"https://hummer.cz/", pozn:"Konkurence hlavně v B2B/teambuildingu."},
+{nazev:"Legendy U Vás (Bontex2)", typ:"přímý", lokalita:"Radouš u Hostomic", km:40, stroj:"Can-Am Maverick X3 XRS Turbo RR (okrajově) + supersporty", format:"obojí", cenaOd:null, kcmin:null, delka:"nezjištěno", recenze:"nezjištěno", recenzeN:0,
+ kanaly:["WooCommerce e-shop","benefity Up/Pluxee/Edenred"], marketing:"2× IG, 2× FB, 2× YouTube, blog, aktivní sběr Google recenzí. Profesionální e-commerce setup.",
+ nabidky:[{p:"Maverick X3 (detail nedostupný)",c:"nezjištěno",d:"—"},{p:"Univerzální poukazy",c:"2 000–12 000 Kč",d:"—"}],
+ usp:"„Žádné kauce a skryté příplatky“, garance výměny zážitku, benefitní platformy.", url:"https://www.legendyuvas.cz/produkt/maverick/", pozn:"Benchmark e-commerce přístupu, Maverick jen okraj katalogu."},
+{nazev:"Extreme Offroad (IJSC)", typ:"přímý", lokalita:"Praha (lokalita jízd nezj.)", km:null, stroj:"Can-Am buggy", format:"spolujízda", cenaOd:null, kcmin:null, delka:"nezjištěno", recenze:"nezjištěno", recenzeN:0,
+ kanaly:["vlastní web (za captchou)","pravděp. Adrop"], marketing:"nezjištěno — web blokuje roboty.",
+ nabidky:[{p:"Jízdy Can-Am",c:"nezjištěno",d:"—"}],
+ usp:"nezjištěno", url:"https://www.extremeoffroad.cz/", pozn:"Doporučen mystery shopping (tel. 736 10 88 10)."},
+{nazev:"buggy.cz (dětské)", typ:"přímý", lokalita:"Kamenický Šenov", km:100, stroj:"Polaris RZR 200 EFI (dětský)", format:"řízení", cenaOd:600, kcmin:60, delka:"10–60 min", recenze:"nezjištěno", recenzeN:0,
+ kanaly:["web/e-mail"], marketing:"Web nedodělaný, „doména na prodej“ — projekt zřejmě v útlumu.",
+ nabidky:[{p:"Dítě řídí 10 min",c:"600 Kč",d:"10 min"},{p:"60 min okruh",c:"2 450 Kč",d:"60 min"}],
+ usp:"Rodičovská kontrola rychlosti přes aplikaci, geofencing.", url:"https://www.buggy.cz/", pozn:"Důkaz, že dětský segment existuje; sám o sobě slabý hráč."},
+{nazev:"enjoycars / Quads Praha aj. (kartcross & ATV)", typ:"přímý", lokalita:"4 místa ČR / Praha", km:null, stroj:"Kartcross / CFMOTO čtyřkolky", format:"řízení", cenaOd:2699, kcmin:null, delka:"dle nabídky", recenze:"5,0/5 (5) / —", recenzeN:5,
+ kanaly:["Slevomat"], marketing:"Agregátorové nabídky v sekci „podobné“.",
+ nabidky:[{p:"Kartcross jízda (enjoycars)",c:"2 699 Kč",d:"—"},{p:"ATV offroad (Quads Praha, CFMOTO centrum)",c:"dle nabídky",d:"—"}],
+ usp:"Okrajová konkurence — jiné stroje, stejná peněženka.", url:"https://www.slevomat.cz/akce/2393456-jizda-v-zavodni-buggy-kartcross-na-4-mistech-po-cr", pozn:""}
+];
+
+const SUBS = [
+{n:"Drift taxi / drift kurz", c:"800–1 500 Kč taxi · 2 499 Kč/30 min vlastní drift", d:"2–4 kola / 30 min", r:"profík (taxi) / zákazník (kurz)", t:"Formátem nejpodobnější a levnější — krátká spolujízda s profíkem. Hlavní cenový tlak.", u:"jezadrift.cz, Slevomat"},
+{n:"Spolujízda v rally autě", c:"~1 500–3 000 Kč (taxi) · od 8 999 Kč řízení", d:"3–6 kol / 15–30 min", r:"profi jezdec", t:"Nejbližší substitut formátem i emocí (RallyTaxi Sosnová 2 929 Kč/30 min).", u:"firmanazazitky.cz, visitrally.cz"},
+{n:"Supersport (Lamborghini/Ferrari)", c:"1 999–4 190 Kč silnice · 1 600–4 600 Kč okruh", d:"15–30 min / 2–4 kola", r:"zákazník (s instruktorem)", t:"Největší kategorie objemem; prodává image. ShowDrive dává 4K video ze 3 kamer v ceně.", u:"slevomat.cz, showdrive.cz"},
+{n:"Jízda tankem", c:"5 500–5 900 Kč", d:"15 min jízdy / 1 h program", r:"profík", t:"Dražší kategorie — Maverick je proti tanku „výhodný“ terénní zážitek.", u:"offroadaction.cz, tankodrommilovice.cz"},
+{n:"Čtyřkolky", c:"~2 080 Kč / 1 hodina", d:"60 min", r:"zákazník řídí", t:"Nejostřejší cenové srovnání: hodina vlastního řízení za cenu 10 minut spolujízdy. Beny musí prodávat intenzitu, ne minuty.", u:"Slevomat (Milovice)"},
+{n:"Motokáry / superkáry", c:"220–600 Kč / 8–11 min", d:"8–11 min", r:"zákazník řídí", t:"Levný „vstupní adrenalin“; necílí na dárkové vouchery vyšší hodnoty.", u:"motokary-praha.cz aj."},
+{n:"Tandemový seskok", c:"3 899–7 375 Kč", d:"den / minuty volného pádu", r:"tandem pilot", t:"Klasika bucket listů — argument PRO Maverick: srovnatelná emoce za polovinu.", u:"kurzs.cz aj."}
+];
+
+// ===================== RENDER =====================
+const kpiKonk = document.getElementById('kpi-konk');
+kpiKonk.textContent = (K.length-1) + " / 30+";
+
+const fmtC = v => v==null ? "nezjištěno" : v.toLocaleString('cs-CZ')+" Kč";
+let sortK="km", sortAsc=true, filt="vse", q="";
+
+function fmtKm(k){return k==null?"?":"~"+k+" km"}
+function rowsHtml(){
+  let arr=[...K];
+  if(q) arr=arr.filter(x=>(x.nazev+x.lokalita+x.stroj+(x.pozn||"")).toLowerCase().includes(q));
+  if(filt==="blizko") arr=arr.filter(x=>x.km!=null&&x.km<100);
+  else if(filt!=="vse") arr=arr.filter(x=>x.format===filt||x.format==="obojí"&&(filt==="spolujízda"||filt==="řízení"));
+  arr.sort((a,b)=>{let A=a[sortK],B=b[sortK];if(A==null)return 1;if(B==null)return -1;if(typeof A==="string")return sortAsc?A.localeCompare(B,'cs'):B.localeCompare(A,'cs');return sortAsc?A-B:B-A});
+  return arr.map((x,i)=>{
+    const ftag = x.format==="spolujízda"?'<span class="tag t-spol">spolujízda</span>':x.format==="řízení"?'<span class="tag t-rid">řízení</span>':x.format==="pronájem"?'<span class="tag t-pro">pronájem</span>':'<span class="tag t-spol">spolujízda</span><span class="tag t-rid">řízení</span>';
+    const kl = x.klient?'<span class="tag t-klient">KLIENT</span> ':'';
+    const nab = x.nabidky.map(n=>`<li><b>${n.p}</b> — ${n.c} (${n.d})</li>`).join("");
+    return `<tr class="row ${x.klient?'klient':''}" data-i="${i}">
+      <td>${kl}<b>${x.nazev}</b></td><td>${x.lokalita}<br><small style="color:var(--mut)">${fmtKm(x.km)} od Prahy</small></td>
+      <td>${x.stroj}</td><td>${ftag}</td><td><b>${fmtC(x.cenaOd)}</b></td>
+      <td>${x.kcmin?x.kcmin+" Kč":"—"}</td><td>${x.recenze}</td></tr>
+    <tr class="det" style="display:none"><td colspan="7"><div class="det-grid">
+      <div><b>Nabídky & ceny</b><ul style="padding-left:16px">${nab}</ul></div>
+      <div><b>Prodejní kanály</b>${x.kanaly.join(" · ")}</div>
+      <div><b>Marketing</b>${x.marketing}</div>
+      <div><b>USP / poznámky</b>${x.usp}${x.pozn?"<br><i style='color:var(--acc2)'>"+x.pozn+"</i>":""}${x.url?`<br><a href="${x.url}" target="_blank">→ web/nabídka</a>`:""}</div>
+    </div></td></tr>`;
+  }).join("");
+}
+function renderTbl(){document.querySelector("#tbl tbody").innerHTML=rowsHtml();
+  document.querySelectorAll("#tbl tr.row").forEach(r=>r.addEventListener("click",()=>{const d=r.nextElementSibling;d.style.display=d.style.display==="none"?"":"none";}));
+}
+renderTbl();
+document.getElementById("q").addEventListener("input",e=>{q=e.target.value.toLowerCase();renderTbl()});
+document.querySelectorAll(".fbtn").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".fbtn").forEach(x=>x.classList.remove("act"));b.classList.add("act");filt=b.dataset.f;renderTbl()}));
+document.querySelectorAll("#tbl th").forEach(h=>h.addEventListener("click",()=>{const k=h.dataset.k;if(sortK===k)sortAsc=!sortAsc;else{sortK=k;sortAsc=true}renderTbl()}));
+
+// substituty
+document.getElementById("subgrid").innerHTML = SUBS.map(s=>`<div class="card"><h4>${s.n}</h4>
+<p><b style="color:var(--acc)">${s.c}</b><br><small style="color:var(--mut)">Délka: ${s.d} · Řídí: ${s.r}</small></p>
+<p style="margin-top:8px">${s.t}</p><p style="margin-top:6px"><small style="color:var(--mut)">Zdroj: ${s.u}</small></p></div>`).join("");
+
+// price detail table
+const PRICES=[
+["Beny — Maverick 2×5 min ⭐","spolujízda","2 000 Kč","10 min","Instagram"],
+["KC-MIRE — spolujízda 2 kola, Přerov","spolujízda","1 499–1 599 Kč","~4 min","Slevomat, Adrop, Allegria, Ráj"],
+["KC-MIRE — spolujízda 10 min, Milovice","spolujízda","1 950–2 050 Kč","10 min vč. nástupu","Adrop, Zážitky.cz"],
+["OffRoad Action — Milovice","spolujízda","1 950 Kč","10 min akční","vlastní web + portály"],
+["Zazij Autocross — 3/5 okruhů","spolujízda","1 399 / 2 299 Kč","~6 / ~10 min","Slevomat, eshop"],
+["MARS Stříbro — 15 min","spolujízda","2 399 Kč (s profíkem 3 399)","15 min","Slevomat"],
+["KC-MIRE — řízení Přerov","řízení","2 699 / 3 699 Kč","10 / 15 min","Zážitky, Adrop, Allegria, Ráj"],
+["Buggydrive — řízení 3 kola","řízení","2 149 Kč","~6 min","Slevomat, web"],
+["KM ASSIST — buggy 15–60 min","obojí","2 497–5 497 Kč","15–60 min","Slevomat, telefon"],
+["MARS — řízení 15 min","řízení","6 999 Kč","15 min","Slevomat"],
+["Zazij — dětská jízda Polaris","řízení (dítě)","999 Kč","7 min","Slevomat"],
+["Půjč si Buggy — pronájem 1 h","pronájem","1 500 Kč","60 min","web, Esennce, Slevomat"]];
+document.getElementById("pricebody").innerHTML=PRICES.map(r=>`<tr${r[0].includes("⭐")?' style="background:rgba(255,107,26,.08)"':''}><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`).join("");
+
+// ===================== CHARTS =====================
+Chart.defaults.color="#9aa3b2";Chart.defaults.borderColor="#2a3140";
+const ACC="#ff6b1a";
+new Chart(document.getElementById("ch1"),{type:"bar",data:{
+labels:["Beny Maverick (2×5 min)","OffRoad Action (10 min)","Zážitky.cz Milovice (10 min)","KM ASSIST (15 min)","MARS Stříbro (15 min)","Zazij (5 okruhů ~10 min)","Tank Milovice (15 min)","Rally taxi Sosnová (30 min)","Drift 30 min","Čtyřkolka (60 min)","Motokáry (10 min)"],
+datasets:[{label:"Kč za minutu akční jízdy",data:[200,195,205,166,160,230,367,98,83,35,28],
+backgroundColor:["#ff6b1a","#566174","#566174","#566174","#566174","#566174","#7a5c2e","#2e5c7a","#2e5c7a","#2e5c7a","#2e5c7a"]}]},
+options:{indexAxis:"y",plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw+" Kč/min"}}},scales:{x:{title:{display:true,text:"Kč / min"}}}}});
+
+new Chart(document.getElementById("ch2"),{type:"scatter",data:{datasets:[
+{label:"Beny (klient)",data:[{x:10,y:2000}],backgroundColor:ACC,pointRadius:9,pointStyle:"rectRot"},
+{label:"Spolujízdy konkurence",data:[{x:4,y:1549},{x:10,y:1950},{x:10,y:2050},{x:6,y:1399},{x:10,y:2299},{x:15,y:2399},{x:15,y:2497}],backgroundColor:"#3ecf8e",pointRadius:6},
+{label:"Řízení konkurence",data:[{x:10,y:2699},{x:15,y:3699},{x:6,y:2149},{x:15,y:6999},{x:7,y:999}],backgroundColor:"#ffd166",pointRadius:6}]},
+options:{plugins:{tooltip:{callbacks:{label:c=>c.parsed.y.toLocaleString("cs-CZ")+" Kč / "+c.parsed.x+" min"}}},
+scales:{x:{title:{display:true,text:"minuty akční jízdy"}},y:{title:{display:true,text:"cena (Kč)"}}}}});
+
+// nav
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{
+document.querySelectorAll("nav button").forEach(x=>x.classList.remove("act"));b.classList.add("act");
+document.querySelectorAll("section").forEach(s=>s.classList.remove("act"));
+document.getElementById(b.dataset.s).classList.add("act");window.scrollTo({top:0});}));
+</script>
+</body>
+</html>
